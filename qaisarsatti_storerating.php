@@ -3,7 +3,7 @@
  * Plugin Name: Qaisar Satti Store Rating
  * Plugin URI: https://store.qaisarsatti.com
  * Description: Get the store rating.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Text Domain: Qaisar Satti Store
  * Author: Qaisar Satti
  * Author URI: https://store.qaisarsatti.com
@@ -37,7 +37,7 @@
 	add_action('admin_notices', 'qaisarsatti_storerating_admin_notice');
 }
 
-function object_to_array($object){
+function qaisarsatti_storerating_products($object){
 
     if (is_array($object) OR is_object($object)){
 
@@ -65,7 +65,7 @@ function qaisarsatti_storerating($atts){
 	
 	$products = wc_get_products( array( 'status' => 'publish', 'limit' => -1 ) );
 
-	$arrays = object_to_array($products);
+	$arrays = qaisarsatti_storerating_products($products);
 
 	?>
 
@@ -245,16 +245,17 @@ function qaisarsatti_storerating($atts){
 
    				$total = $total+ $array['review_count'];
 
-   				$j = $j+1;
+   				$j = $j + $array['review_count'];
 
-   			 	$totalRating = $totalRating + $array['average_rating'];
+   			 	$totalRating = $totalRating + $array['average_rating'] * $array['review_count']; // weight by number of reviews
 
             }
             
         }
         if(!$j)
         {
-        	return;
+        	ob_end_clean();
+        	return '';
         }
     ?>
 
@@ -308,6 +309,10 @@ function qaisarsatti_storerating($atts){
 
 add_shortcode('qaisarsatti-storerating', 'qaisarsatti_storerating');
 
-
-
-
+// Compatible with WooCommerce order storage (HPOS) and the cart and checkout blocks.
+add_action( 'before_woocommerce_init', function () {
+	if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {
+		\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true );
+		\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', __FILE__, true );
+	}
+} );
